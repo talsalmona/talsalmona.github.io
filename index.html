@@ -250,7 +250,9 @@ async function ensureLyrics(s){if(s.lyrics)return;try{s.lyrics=await findLyrics(
 
 /* ---------- Spotify sign-in (PKCE) ---------- */
 const REDIR=location.origin+location.pathname,SCOPES='streaming user-read-email user-read-private user-read-playback-state user-modify-playback-state playlist-read-private playlist-read-collaborative';
-let tok=load('k.tok',null),refreshing=null;
+/* On a host shared with other people's pages, the sign-in stays in this tab only */
+const vault=/(^|\.)githack\.com$/.test(location.hostname)?sessionStorage:localStorage;
+let tok=null,refreshing=null;try{tok=JSON.parse(vault.getItem('k.tok'))}catch{}
 const b64=buf=>btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 async function signIn(cid){
   store('k.cid',cid);const ver=b64(crypto.getRandomValues(new Uint8Array(48))),state=uid()+uid();sessionStorage.setItem('k.pkce',JSON.stringify({ver,state}));
@@ -258,7 +260,7 @@ async function signIn(cid){
   location.href='https://accounts.spotify.com/authorize?'+new URLSearchParams({client_id:cid,response_type:'code',redirect_uri:REDIR,scope:SCOPES,state,code_challenge_method:'S256',code_challenge:ch})}
 async function tokenReq(p){const r=await fetch('https://accounts.spotify.com/api/token',{method:'POST',body:new URLSearchParams({client_id:load('k.cid',''),...p})});const j=await r.json().catch(()=>({}));
   if(!r.ok){const e=Error(j.error_description||'Spotify sign-in failed');e.dead=j.error==='invalid_grant';throw e}
-  tok={a:j.access_token,r:j.refresh_token||tok?.r,exp:Date.now()+(j.expires_in-60)*1000};store('k.tok',tok)}
+  tok={a:j.access_token,r:j.refresh_token||tok?.r,exp:Date.now()+(j.expires_in-60)*1000};try{vault.setItem('k.tok',JSON.stringify(tok))}catch{}}
 async function token(){if(!tok)throw Error('Connect Spotify first.');
   if(Date.now()>tok.exp){refreshing??=tokenReq({grant_type:'refresh_token',refresh_token:tok.r}).finally(()=>refreshing=null);
     try{await refreshing}catch(e){if(e.dead){signOut();throw Error('Your Spotify sign-in ended. Connect again.')}throw e}}
@@ -268,7 +270,7 @@ async function api(path,method='GET',body){
   if(r.status===204||r.status===202)return null;const txt=await r.text();let j=null;try{j=JSON.parse(txt)}catch{}
   if(!r.ok){const m=j?.error?.message||txt.slice(0,120);const e=Error(r.status===429?'Spotify asks us to slow down. Wait a moment and try again.':r.status===404&&path.includes('player')?'That Spotify device is not awake. Open Spotify on it, then press Refresh.':'Spotify: '+(m||r.status));e.status=r.status;throw e}
   return j}
-function signOut(){if(cur&&engine==='spotify')stopAll();tok=null;try{localStorage.removeItem('k.tok')}catch{}player?.disconnect();player=null;sdkId=null;spUI()}
+function signOut(){if(cur&&engine==='spotify')stopAll();tok=null;try{vault.removeItem('k.tok')}catch{}player?.disconnect();player=null;sdkId=null;spUI()}
 function spUI(){$('spBtn').textContent=tok?'Disconnect Spotify':'Connect Spotify';$('devRow').hidden=!tok;$('findK').hidden=!tok;srcNote()}
 $('spBtn').onclick=()=>{if(tok)return signOut();$('redir').textContent=REDIR;$('cid').value=load('k.cid','');$('spDlg').showModal()};
 $('spGo').onclick=()=>{const c=$('cid').value.trim();if(!/^[0-9a-f]{32}$/i.test(c))return $('cid').setCustomValidity('The Client ID is 32 letters and digits'),$('cid').reportValidity();signIn(c)};
