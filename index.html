@@ -48,15 +48,33 @@ main{padding:0 clamp(16px,3vw,36px) 48px;display:grid;gap:28px;grid-template-col
 .lyr{position:absolute;inset:18cqh 5cqw 13cqh;display:flex;flex-direction:column;justify-content:center;gap:3cqh;text-align:center;font-family:"Secular One",Rubik,sans-serif}
 .lyr div{line-height:1.2;overflow-wrap:break-word}
 .lyr .past{font-size:4.6cqh;opacity:.5}
-.lyr .now{font-size:min(12cqh,7.6cqw)}
-.lyr .soon{font-size:min(7cqh,5cqw);opacity:.82}
+.lyr .now{font-size:min(14cqh,8.6cqw)}
+.lyr .soon{font-size:min(8.5cqh,5.4cqw);opacity:.82}
 .lyr .now i{font-style:normal;color:transparent;-webkit-background-clip:text;background-clip:text;background-image:linear-gradient(to left,var(--sun) var(--f,0%),#fff var(--f,0%))}
 .lyr .now[dir=ltr] i{background-image:linear-gradient(to right,var(--sun) var(--f,0%),#fff var(--f,0%))}
 .lyr .msg{font-size:min(8cqh,6cqw)}.lyr .sub{font:400 max(13px,3.8cqh)/1.35 Rubik,sans-serif}
 .dots{color:var(--sun);font-size:7cqh;letter-spacing:.3em;height:1.2em}
 .stage .foot{position:absolute;bottom:4cqh;inset-inline:4cqw;display:flex;justify-content:space-between;gap:3cqw;font-size:max(12px,3cqh)}
 .stage .foot span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-body.full{overflow:hidden}body.full #stage{position:fixed;inset:0;z-index:9;aspect-ratio:auto;border-radius:0}
+/* Play mode: only the lyrics; a tap brings the controls */
+body.full{overflow:hidden}
+body.full #stage{display:block;position:fixed;inset:0;z-index:9;aspect-ratio:auto;border-radius:0}
+body.full .transport{position:fixed;inset:auto 0 0;z-index:10;margin:0;padding:14px max(20px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left));background:var(--deep);transition:opacity .2s}
+body.full .transport .row{justify-content:center}
+body.full .transport .grow,body.full #devRow,body.full #src,body.full #fullBtn,body:not(.full) #exitBtn,body:not(.live) #fullBtn{display:none}
+body.full.quiet .transport{opacity:0;pointer-events:none;visibility:hidden}
+body.full.quiet{cursor:none}
+body.full #notice{position:fixed;top:12px;inset-inline:12px;margin:0;z-index:11}
+body:not(.has) .transport{display:none}
+@media(max-width:920px){
+  body:not(.live) #stage,body:not(.live) .seek,body:not(.live) #prev,body:not(.live) #next,body:not(.live) .timing,body:not(.live) #fix{display:none}
+  body:not(.live) .transport{margin-top:0}body:not(.live) #play{width:100%;min-height:56px;font-size:20px}
+  body:not(.has) main{display:none}
+  main{gap:20px}#queue{max-height:none}
+}
+@media(prefers-reduced-motion:reduce){body.full .transport{transition:none}}
+body.phone #winBtn{display:none}
+@container (max-aspect-ratio:1/1){.lyr .now{font-size:11cqw}.lyr .soon{font-size:7cqw}.lyr .past{font-size:5cqw}.lyr .msg{font-size:8cqw}.stage .who{font-size:4cqw}.stage .who b{font-size:5.4cqw}.stage .top img{width:14cqw;height:14cqw}.stage .foot{font-size:3.6cqw}.dots{font-size:12cqw}}
 body.tv{overflow:hidden;background:#33060f}
 body.tv .stage{position:fixed;inset:0;aspect-ratio:auto;border-radius:0}
 
@@ -82,7 +100,7 @@ textarea{min-height:170px;resize:vertical}
 section.sep{border-top:1px solid var(--line);padding-top:16px;display:grid;gap:10px}
 .list li.on .noart{background:var(--deep)}
 .timing{display:flex;gap:8px;align-items:center;white-space:nowrap}
-@media(max-width:560px){header h1{flex:1 0 100%}}
+@media(max-width:560px){header{gap:8px}header h1{flex:1 0 100%}#linkF label{flex:1 0 100%}#linkF input{flex:1 1 0}}
 </style>
 </head>
 <body>
@@ -91,7 +109,7 @@ section.sep{border-top:1px solid var(--line);padding-top:16px;display:grid;gap:1
     <h1>Hebrew karaoke</h1>
     <button id="spBtn">Connect Spotify</button>
     <button id="castBtn" class="main">Cast to TV</button>
-    <button id="winBtn">Open TV window</button><button id="fullBtn">Full screen</button>
+    <button id="winBtn">Open TV window</button>
   </header>
   <form id="linkF" class="row"><label for="link">Spotify playlist</label><input id="link" class="grow" dir="ltr" autocomplete="off" spellcheck="false" placeholder="Paste a playlist link"><button id="linkGo" class="main">Open</button></form>
   <div id="notice" role="status" hidden><span></span><button id="noticeX">Dismiss</button></div>
@@ -104,7 +122,7 @@ section.sep{border-top:1px solid var(--line);padding-top:16px;display:grid;gap:1
           <button id="prev">Previous</button><button id="play" class="main">Play</button><button id="next">Next</button>
           <button id="tap" hidden>Mark next line (T)</button>
           <div class="timing"><span class="soft small">Lyrics</span><button id="early" title="Lyrics appear half a second earlier">Earlier</button><span id="off">0.0 s</span><button id="late" title="Lyrics appear half a second later">Later</button></div>
-          <button id="fix" disabled>Fix this song</button>
+          <button id="fix" disabled>Fix this song</button><button id="fullBtn">Full screen</button><button id="exitBtn">Close</button>
         </div>
         <div class="row" id="devRow" hidden><label for="device">Play sound on</label><select id="device" class="grow"></select><button id="devRefresh">Refresh</button></div>
         <p id="src" class="soft small"></p>
@@ -290,7 +308,7 @@ function loadSdk(){if(player||!tok)return;
     player.connect()};
   if(window.Spotify)window.onSpotifyWebPlaybackSDKReady();else document.body.append(el('script',{src:'https://sdk.scdn.co/spotify-player.js',onerror:()=>say('Could not load the Spotify player.')}))}
 async function devices(){if(!tok)return;try{const d=(await api('/me/player/devices')).devices.filter(x=>x.id&&x.id!==sdkId&&!x.is_restricted);
-  $('device').replaceChildren(el('option',{value:'browser'},'This computer'),...d.map(x=>el('option',{value:x.id},x.name+' ('+x.type+')')));
+  $('device').replaceChildren(el('option',{value:'browser'},phone?'This phone':'This computer'),...d.map(x=>el('option',{value:x.id},x.name+' ('+x.type+')')));
   if(dev!=='browser'&&!d.some(x=>x.id===dev))dev='browser';$('device').value=dev}catch(e){say(e.message)}}
 $('devRefresh').onclick=devices;
 $('device').onchange=async()=>{const p=now(),was=clock.playing;const old=devId();dev=$('device').value;store('k.dev',dev);
@@ -316,7 +334,7 @@ async function spPlay(pos=0){
   if(!devId())throw Error('The Spotify player is not ready. Pick a device under Play sound on, or try again.');
   settle=Date.now()+4000;await api('/me/player/play?device_id='+devId(),'PUT',{uris:[uriNow],position_ms:Math.max(0,Math.round(pos))});lastPoll=Date.now()-3000}
 async function halt(){clock.playing=false;audio.pause();if(engine==='spotify'&&tok){try{if(dev==='browser')await player?.pause();else await api('/me/player/pause?device_id='+dev,'PUT')}catch{}}}
-function stopAll(){gen++;halt();cur=null;mode='idle';tapping=null;engine='';setClock(0,false,1);view();renderQueue()}
+function stopAll(){gen++;halt();full(false);cur=null;mode='idle';tapping=null;engine='';setClock(0,false,1);view();renderQueue()}
 async function resolveUri(s){if(s.altUri)return s.altUri;if(s.uri)return s.uri;
   const j=await api('/search?'+new URLSearchParams({type:'track',limit:10,q:clean(s.title)+' '+s.artist}));const nt=norm(clean(s.title));
   const c=j.tracks.items.filter(t=>t&&norm(clean(t.name))===nt).sort((a,b)=>Math.abs(a.duration_ms-s.dur)-Math.abs(b.duration_ms-s.dur))[0];
@@ -332,8 +350,8 @@ async function start(s,tap=false){
       if(audioUrl)URL.revokeObjectURL(audioUrl);audio.src=audioUrl=URL.createObjectURL(f);engine='file';mode='on';view();await audio.play()}
     else if(tok){uriNow=await resolveUri(s);if(g!==gen)return;engine='spotify';mode='on';view();await spPlay()}
     else{throw Error('Connect Spotify first.')}
-  }catch(e){if(g!==gen)return;mode='on';setClock(0,false);say(e.message);view()}
-  $('tap').hidden=!tapping;srcNote()}
+  }catch(e){if(g!==gen)return;mode='on';setClock(0,false);full(false);say(e.message);view()}
+  $('tap').hidden=!tapping;if(isFull())controls();srcNote()}
 for(const ev of['play','pause','seeked','durationchange'])audio.addEventListener(ev,()=>{if(engine==='file'&&mode==='on')setClock(audio.currentTime*1000,!audio.paused,isFinite(audio.duration)?audio.duration*1000:0)});
 audio.onended=()=>engine==='file'&&finished();
 function neighbour(d){const q=list().songs,i=q.findIndex(s=>s.id===cur);return i<0?(d>0?q[0]:null):q[i+d]}
@@ -352,7 +370,7 @@ async function toggle(){
     else await spPlay(p)}catch(e){say(e.message)}}
 async function seekTo(ms){if(mode!=='on')return;try{
   if(engine==='file')audio.currentTime=ms/1000;else{setClock(ms,clock.playing);if(engine==='spotify')await api('/me/player/seek?'+new URLSearchParams({position_ms:Math.round(ms),device_id:devId()}),'PUT')}}catch(e){say(e.message)}}
-$('play').onclick=toggle;$('next').onclick=()=>{const n=neighbour(1);n?start(n):say('No more songs in the playlist.')};
+$('play').onclick=()=>{if(pl.songs.length&&(!cur||mode==='break'))playMode();toggle()};$('next').onclick=()=>{const n=neighbour(1);n?start(n):say('No more songs in the playlist.')};
 $('prev').onclick=()=>{const n=now()<4000&&neighbour(-1);n?start(n):seekTo(0)};
 let seeking=false;$('seek').oninput=()=>{seeking=true;$('tNow').textContent=mmss($('seek').value/1000*clock.dur)};$('seek').onchange=()=>{seeking=false;seekTo($('seek').value/1000*clock.dur)};
 const nudge=d=>{const s=cur&&findSong(cur);if(!s)return;s.offset=(s.offset||0)+d;save();view()};
@@ -380,14 +398,14 @@ function view(){
   shown=s?{mode,left:breakEnd-Date.now(),song:{title:s.title,artist:s.artist,art:s.art},...ln,offset:s.offset||0,dur:s.dur,tapAt:tapping?.n,next:n?n.title:'',credit:engine==='spotify'?'Playing on Spotify':''}:{ready:!!q.length};
   if(tapping)shown.timed=false;
   stage.set(shown);cast({kind:'view',view:shown});$('off').textContent=((s?.offset||0)/1000).toFixed(1)+' s';
-  if(mode==='break')$('play').textContent='Start now';$('fix').disabled=!s;srcNote()}
+  if(mode==='break')$('play').textContent='Start now';$('fix').disabled=!s;document.body.classList.toggle('live',!!s);document.body.classList.toggle('has',!!q.length);srcNote()}
 $('fix').onclick=()=>{const s=cur&&findSong(cur);if(s)openSong(s)};
-function srcNote(){$('src').textContent=tok&&dev==='browser'?'Sound plays on this computer. To hear it on the TV, open Spotify on the TV and choose it above.':''}
+function srcNote(){$('src').textContent=tok&&dev==='browser'?phone?'Sound plays on this phone.':'Sound plays on this computer. To hear it on the TV, open Spotify on the TV and choose it above.':''}
 const tvUrl=location.origin==='null'?location.href.split('?')[0]+'?tv=1':REDIR+'?tv=1';
 $('castBtn').onclick=async()=>{
   if(conn&&conn.state!=='terminated'&&conn.state!=='closed'){conn.terminate();return}
-  if(/Android/i.test(navigator.userAgent))return say('On Android, swipe down from the top of the phone, tap Cast (Smart View on Samsung) and pick your TV. Then come back here and tap Full screen.');
-  if(/iPhone|iPad/i.test(navigator.userAgent))return say('On iPhone, open Control Center, tap Screen Mirroring and pick your TV. Then come back here and tap Full screen.');
+  if(/Android/i.test(navigator.userAgent))return say('On Android, swipe down from the top of the phone, tap Cast (Smart View on Samsung) and pick your TV. Then come back here and tap Play.');
+  if(/iPhone|iPad/i.test(navigator.userAgent))return say('On iPhone, open Control Center, tap Screen Mirroring and pick your TV. Then come back here and tap Play.');
   if(!window.PresentationRequest)return say('Casting needs Chrome or Edge on a computer. You can still use Open TV window and mirror that screen.');
   try{const c=await new PresentationRequest([tvUrl]).start();conn=c;
     c.onconnect=()=>{$('castBtn').textContent='Stop casting';hello()};
@@ -395,19 +413,31 @@ $('castBtn').onclick=async()=>{
     c.onclose=c.onterminate=()=>{if(conn===c)conn=null;$('castBtn').textContent='Cast to TV'};
     if(c.state==='connected')c.onconnect()
   }catch(e){if(e.name==='NotFoundError')say('No TV found. Check that the TV is on and on the same Wi-Fi.');else if(e.name!=='NotAllowedError'&&e.name!=='AbortError')say('Could not cast: '+e.message)}};
-$('winBtn').onclick=()=>{if(!open(tvUrl,'karaoke-tv','width=1280,height=720'))return say('The browser blocked the TV window. Allow pop-ups for this page.');say('Move the new window to the TV and double-click it for full screen.')};
+$('winBtn').onclick=()=>{tvWin=open(tvUrl,'karaoke-tv','width=1280,height=720');if(!tvWin)return say('The browser blocked the TV window. Allow pop-ups for this page.');say('Move the new window to the TV and double-click it for full screen.')};
 
-/* Full screen in this page, for a phone that mirrors its screen to the TV. Tap to leave. */
-let lock=null;const full=on=>{document.body.classList.toggle('full',on);if(on){document.documentElement.requestFullscreen?.().catch(()=>{});navigator.wakeLock?.request('screen').then(l=>{if(document.body.classList.contains('full'))lock=l;else l.release()}).catch(()=>{})}else{if(document.fullscreenElement)document.exitFullscreen();lock?.release();lock=null}};
-$('fullBtn').onclick=()=>full(true);$('stage').onclick=()=>document.body.classList.contains('full')&&full(false);
-document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&document.body.classList.contains('full'))full(false)});
+/* Play mode fills the page, so that a phone casting its screen shows only the lyrics */
+const phone=/Android|iPhone|iPad/i.test(navigator.userAgent);document.body.classList.toggle('phone',phone);if(phone){$('castBtn').textContent='Show on TV';$('castBtn').classList.remove('main')}
+let lock=null,quietT,tvWin=null;const isFull=()=>document.body.classList.contains('full');
+const awake=()=>navigator.wakeLock?.request('screen').then(l=>{lock?.release();lock=l;if(!isFull()){l.release();lock=null}}).catch(()=>{});
+function controls(){const c=document.body.classList;c.remove('quiet');clearTimeout(quietT);quietT=setTimeout(()=>{if(!isFull())return;if(tapping||mode==='on'&&!clock.playing||seeking||document.querySelector('dialog[open]'))return controls();c.add('quiet')},3500)}
+function full(on){
+  if(on===isFull())return;document.body.classList.toggle('full',on);
+  if(on){controls();awake();document.documentElement.requestFullscreen?.({navigationUI:'hide'}).then(()=>phone&&screen.orientation?.lock?.('landscape')).catch(()=>{})}
+  else{clearTimeout(quietT);document.body.classList.remove('quiet');if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});lock?.release();lock=null}}
+const playMode=()=>{if(!(conn?.state==='connected')&&!(tvWin&&!tvWin.closed))full(true)};
+$('fullBtn').onclick=()=>full(true);$('exitBtn').onclick=()=>full(false);
+$('stage').onclick=()=>{if(!isFull())return cur&&full(true);document.body.classList.contains('quiet')?controls():(tapping||document.body.classList.add('quiet'))};
+document.querySelector('.transport').addEventListener('click',()=>isFull()&&controls());
+addEventListener('mousemove',e=>{if(isFull()&&(e.movementX||e.movementY))controls()});
+document.addEventListener('visibilitychange',()=>document.visibilityState==='visible'&&isFull()&&awake());
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)full(false)});
 
 /* ---------- Playlist from a Spotify link ---------- */
 function renderQueue(){
   $('panel').hidden=!pl.songs.length;$('plName').textContent=pl.name;$('total').textContent=pl.songs.length+(pl.songs.length===1?' song':' songs');
   const top=$('queue').scrollTop;
   $('queue').replaceChildren(...pl.songs.map((s,i)=>el('li',{class:s.id===cur?'on':''},s.art?el('img',{src:s.art,alt:'',loading:'lazy'}):el('span',{class:'noart'},String(i+1)),
-    el('button',{class:'t',title:'Play now',onclick:()=>start(s)},el('b',{dir:'auto'},s.title),el('span',{dir:'auto'},s.artist+(s.looked&&!s.lyrics?' · no lyrics found':''))))));
+    el('button',{class:'t',title:'Play now',onclick:()=>{playMode();start(s)}},el('b',{dir:'auto'},s.title),el('span',{dir:'auto'},s.artist+(s.looked&&!s.lyrics?' · no lyrics found':''))))));
   $('queue').scrollTop=top}
 const fromSp=t=>song(t.name,t.artists.map(a=>a.name).join(', '),t.duration_ms/1000,{id:t.uri.split(':').pop(),uri:t.uri,art:t.album?.images?.at(-2)?.url||t.album?.images?.[0]?.url});
 const linkId=t=>t.match(/(?:playlist[/:])([A-Za-z0-9]+)/)?.[1];
@@ -440,7 +470,7 @@ $('lyrF').onsubmit=async e=>{e.preventDefault();const s=ed;try{const r=(await lr
   $('lyrList').replaceChildren(...r.map(x=>el('li',{},el('div',{class:'t'},el('b',{dir:'auto'},x.trackName),el('span',{dir:'auto'},[x.artistName,mmss(x.duration*1000),x.syncedLyrics?'timed':'not timed'].join(' · '))),el('button',{onclick:()=>{s.lyrics=x.syncedLyrics||x.plainLyrics;$('lyrT').value=s.lyrics;$('lyrList').replaceChildren();changed()}},'Use'))));
   if(!r.length)$('sLyr').textContent='Nothing found. Paste the words below.'}catch(x){$('sLyr').textContent='Could not reach the lyrics service.'}};
 $('lyrSave').onclick=()=>{ed.lyrics=$('lyrT').value.trim();ed.looked=true;changed()};
-$('lyrTap').onclick=()=>{const w=$('lyrT').value.replace(/\[[^\]]*\]/g,'').trim();if(!w)return $('sLyr').textContent='Paste the words first.';ed.lyrics=w;changed();const s=ed;$('songDlg').close();start(s,true)};
+$('lyrTap').onclick=()=>{const w=$('lyrT').value.replace(/\[[^\]]*\]/g,'').trim();if(!w)return $('sLyr').textContent='Paste the words first.';ed.lyrics=w;changed();const s=ed;$('songDlg').close();playMode();start(s,true)};
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
 
 /* ---------- Clock: a worker keeps time when this tab is in the background ---------- */
