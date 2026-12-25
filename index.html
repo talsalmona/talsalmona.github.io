@@ -386,6 +386,8 @@ function srcNote(){$('src').textContent=tok&&dev==='browser'?'Sound plays on thi
 const tvUrl=location.origin==='null'?location.href.split('?')[0]+'?tv=1':REDIR+'?tv=1';
 $('castBtn').onclick=async()=>{
   if(conn&&conn.state!=='terminated'&&conn.state!=='closed'){conn.terminate();return}
+  if(/Android/i.test(navigator.userAgent))return say('On Android, swipe down from the top of the phone, tap Cast (Smart View on Samsung) and pick your TV. Then come back here and tap Full screen.');
+  if(/iPhone|iPad/i.test(navigator.userAgent))return say('On iPhone, open Control Center, tap Screen Mirroring and pick your TV. Then come back here and tap Full screen.');
   if(!window.PresentationRequest)return say('Casting needs Chrome or Edge on a computer. You can still use Open TV window and mirror that screen.');
   try{const c=await new PresentationRequest([tvUrl]).start();conn=c;
     c.onconnect=()=>{$('castBtn').textContent='Stop casting';hello()};
